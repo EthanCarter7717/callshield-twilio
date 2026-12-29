@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CallShield · Live Scam-Check Ops</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M32 4 8 14v16c0 14 10 25 24 30 14-5 24-16 24-30V14z' fill='%2322d3ee'/></svg>" />
+<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="30" height="30"><path d="M32 4 8 14v16c0 14 10 25 24 30 14-5 24-16 24-30V14z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M21 32l8 8 15-16" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <h1>CallShield</h1>
+      <p>Real-Time Scam-Check &amp; Family-Verify Voice AI Hotline · Twilio ConversationRelay</p>
+    </div>
+  </div>
+  <div class="status-row">
+    <span class="chip" id="chip-relay"><i class="dot"></i> Dashboard <b id="dash-state">connecting</b></span>
+    <span class="chip" id="chip-llm">Orchestrator <b id="llm-name">—</b></span>
+    <span class="chip" id="chip-sms">Family SMS <b id="sms-mode">—</b></span>
+    <span class="chip">Calls <b id="stat-calls">0</b></span>
+    <span class="chip">High-risk <b id="stat-risky">0</b></span>
+    <span class="chip">Avg barge-in cancel <b id="stat-cancel">—</b></span>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- LEFT: test phone -->
+  <section class="panel phone-panel">
+    <div class="panel-head">
+      <h2>ConversationRelay Test Phone</h2>
+      <span class="pill" id="phone-state">idle</span>
+    </div>
+    <p class="muted small">Speaks the real Twilio ConversationRelay JSON protocol over <code>WS /ws/relay</code>: <code>setup</code>, <code>prompt</code>, <code>interrupt</code>, <code>dtmf</code>.</p>
+
+    <div class="phone">
+      <div class="phone-screen" id="phone-screen">
+        <div class="phone-status"><span id="phone-number">CallShield Hotline</span><span id="call-timer">00:00</span></div>
+        <div class="phone-captions" id="phone-captions"><div class="cap sys">Press <b>Call</b> or pick a scenario.</div></div>
+      </div>
+      <div class="phone-controls">
+        <button class="btn primary" id="btn-call">Call</button>
+        <button class="btn" id="btn-mic" title="Speak using the browser microphone (Web Speech API)">🎙 Mic</button>
+        <button class="btn warn" id="btn-barge" disabled>✋ Barge-In</button>
+        <button class="btn danger" id="btn-hang" disabled>Hang up</button>
+      </div>
+      <form class="say-form" id="say-form">
+        <input id="say-input" placeholder="Type what the caller says…" autocomplete="off" />
+        <button class="btn" type="submit">Say</button>
+      </form>
+      <label class="toggle"><input type="checkbox" id="tts-toggle" checked /> Speak replies aloud (speech synthesis)</label>
+    </div>
+
+    <h3 class="sub">One-click scenarios</h3>
+    <div class="scenarios" id="scenarios"></div>
+
+    <h3 class="sub">DTMF keypad</h3>
+    <div class="keypad" id="keypad">
+      <button data-digit="1"><b>1</b><span>Family alert</span></button>
+      <button data-digit="2"><b>2</b><span>Hang-up script</span></button>
+      <button data-digit="3"><b>3</b></button>
+      <button data-digit="4"><b>4</b></button>
+      <button data-digit="5"><b>5</b></button>
+      <button data-digit="6"><b>6</b></button>
+      <button data-digit="7"><b>7</b></button>
+      <button data-digit="8"><b>8</b></button>
+      <button data-digit="9"><b>9</b><span>End &amp; report</span></button>
+      <button data-digit="*"><b>*</b></button>
+      <button data-digit="0"><b>0</b></button>
+      <button data-digit="#"><b>#</b></button>
+    </div>
+    <div class="frames">
+      <h3 class="sub">WebSocket frames <span class="muted small" id="frame-count"></span></h3>
+      <pre id="frame-log"></pre>
+    </div>
+  </section>
+
+  <!-- MIDDLE: transcript -->
+  <section class="panel transcript-panel">
+    <div class="panel-head">
+      <h2>Streaming Transcript</h2>
+      <div class="call-meta" id="call-meta">No active call</div>
+    </div>
+    <div class="latency-row">
+      <span class="metric"><span>First-token latency</span><b id="m-first">—</b></span>
+      <span class="metric"><span>Barge-ins</span><b id="m-barge">0</b></span>
+      <span class="metric"><span>Last cancel latency</span><b id="m-cancel">—</b></span>
+      <span class="metric"><span>Tokens cancelled</span><b id="m-cancelled">0</b></span>
+    </div>
+    <div class="transcript" id="transcript">
+      <div class="empty">Waiting for a call. Start one from the test phone, or dial the Twilio number.</div>
+    </div>
+    <div class="risk-timeline">
+      <h3 class="sub">Risk progression</h3>
+      <div class="spark" id="spark"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT: risk + feed -->
+  <section class="right-col">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Live Risk Meter</h2>
+        <span class="badge low" id="risk-badge">LOW</span>
+      </div>
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 220 130" class="gauge">
+          <defs>
+            <linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#34d399"/><stop offset="0.45" stop-color="#fbbf24"/><stop offset="0.75" stop-color="#fb923c"/><stop offset="1" stop-color="#f43f5e"/></linearGradient>
+          </defs>
+          <path d="M20 115 A90 90 0 0 1 200 115" class="gauge-bg" />
+          <path d="M20 115 A90 90 0 0 1 200 115" class="gauge-fg" id="gauge-fg" />
+        </svg>
+        <div class="gauge-value"><b id="risk-score">0</b><span>/ 100</span></div>
+      </div>
+      <div class="flags" id="flags"><span class="muted small">No red flags yet.</span></div>
+      <div class="cats" id="cats"></div>
+      <div class="caller-check" id="caller-check"></div>
+    </div>
+
+    <div class="panel feed-panel">
+      <div class="panel-head">
+        <h2>Tool Calls &amp; Family SMS Alerts</h2>
+        <span class="pill" id="alert-count">0 alerts</span>
+      </div>
+      <div class="feed" id="feed"><div class="empty small">Tool calls and alerts appear here in real time.</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Recent Calls</h2></div>
+      <div class="recent" id="recent"></div>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

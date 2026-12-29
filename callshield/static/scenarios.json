@@ -1,0 +1,54 @@
+[
+  {
+    "id": "bank_otp",
+    "title": "Fake Bank Fraud + OTP Request",
+    "tag": "Bank spoofing",
+    "from": "+14155550142",
+    "turns": [
+      "Hi, I just got a call from someone saying they're from my bank's fraud department.",
+      "They said there was a suspicious charge on my card, and they asked me to read them the six digit code they just texted me.",
+      "They also said I should move my money to a safe account to protect it."
+    ],
+    "barge_in_after_turn": 2
+  },
+  {
+    "id": "irs_gift",
+    "title": "IRS Gift Card Threat",
+    "tag": "Government impersonation",
+    "from": "+12025550143",
+    "turns": [
+      "A man called and said he was from the IRS and that I owe back taxes.",
+      "He said the police will arrest me today unless I buy Google Play gift cards and read him the numbers. The number he called from was 202-555-0143."
+    ]
+  },
+  {
+    "id": "grandparent",
+    "title": "Grandparent Emergency Bail Scam",
+    "tag": "Family emergency",
+    "from": "+13125550188",
+    "turns": [
+      "My grandson called crying and said he was in jail after a car accident.",
+      "Then a lawyer got on the phone and told me not to tell his parents, and to wire bail money right away."
+    ]
+  },
+  {
+    "id": "tech_remote",
+    "title": "Fake Tech Support + AnyDesk",
+    "tag": "Remote access",
+    "from": "+16465550110",
+    "turns": [
+      "Someone from Microsoft tech support called and said my computer has a virus.",
+      "They want me to install AnyDesk so they can fix it, and they mentioned a refund for my subscription."
+    ]
+  },
+  {
+    "id": "pharmacy",
+    "title": "Legitimate Pharmacy Refill",
+    "tag": "Benign control",
+    "from": "+15085550177",
+    "turns": [
+      "The pharmacy called to remind me my blood pressure prescription is ready for pickup tomorrow.",
+      "They asked if I want it delivered, and said I can call them back at the number on my prescription bottle."
+    ]
+  }
+]
